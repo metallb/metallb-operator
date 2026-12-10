@@ -61,12 +61,12 @@ func (h *MetalLBChart) Objects(envConfig params.EnvConfig, crdConfig *metallbv1b
 	if err != nil {
 		return nil, err
 	}
-	for i, obj := range objs {
+	for i := range objs {
 		// Set namespace explicitly into non cluster-scoped resource because helm doesn't
 		// patch namespace into manifests at client.Run.
-		objKind := obj.GetKind()
+		objKind := objs[i].GetKind()
 		if objKind != "PodSecurityPolicy" {
-			obj.SetNamespace(envConfig.Namespace)
+			objs[i].SetNamespace(envConfig.Namespace)
 		}
 		// patch affinity and resources parameters explicitly into appropriate obj.
 		// This is needed because helm template doesn't support loading non table
@@ -81,22 +81,22 @@ func (h *MetalLBChart) Objects(envConfig params.EnvConfig, crdConfig *metallbv1b
 		}
 		// we need to override the security context as helm values are added on top
 		// of hardcoded ones in values.yaml, so it's not possible to reset runAsUser
-		if isControllerDeployment(obj) && envConfig.IsOpenshift {
+		if isControllerDeployment(objs[i]) && envConfig.IsOpenshift {
 			controllerSecurityContext := map[string]interface{}{
 				"runAsNonRoot": true,
 			}
-			err := unstructured.SetNestedMap(obj.Object, controllerSecurityContext, "spec", "template", "spec", "securityContext")
+			err := unstructured.SetNestedMap(objs[i].Object, controllerSecurityContext, "spec", "template", "spec", "securityContext")
 			if err != nil {
 				return nil, err
 			}
 		}
-		if isSpeakerDaemonSet(obj) && envConfig.IsOpenshift {
-			if err := setRequiredSCCAnnotationForSpeaker(obj); err != nil {
+		if isSpeakerDaemonSet(objs[i]) && envConfig.IsOpenshift {
+			if err := setRequiredSCCAnnotationForSpeaker(objs[i]); err != nil {
 				return nil, err
 			}
 		}
-		if isServiceMonitor(obj) && envConfig.IsOpenshift {
-			err := setOcpMonitorFields(obj)
+		if isServiceMonitor(objs[i]) && envConfig.IsOpenshift {
+			err := setOcpMonitorFields(objs[i])
 			if err != nil {
 				return nil, err
 			}

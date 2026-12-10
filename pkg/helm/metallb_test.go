@@ -473,12 +473,14 @@ func TestNetworkPolicies(t *testing.T) {
 
 func TestSpeakerSCCOnOpenShift(t *testing.T) {
 	tests := []struct {
-		name        string
-		isOpenshift bool
-		expectSCC   bool
+		name          string
+		isOpenshift   bool
+		speakerConfig *metallbv1beta1.Config
+		expectSCC     bool
 	}{
-		{"OCP includes SCC and annotation", true, true},
-		{"non-OCP excludes SCC and annotation", false, false},
+		{"OCP includes SCC and annotation", true, nil, true},
+		{"non-OCP excludes SCC and annotation", false, nil, false},
+		{"OCP keeps the annotation with a speaker config", true, &metallbv1beta1.Config{PriorityClassName: "high-priority"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -490,6 +492,9 @@ func TestSpeakerSCCOnOpenShift(t *testing.T) {
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      "metallb",
 					Namespace: MetalLBTestNameSpace,
+				},
+				Spec: metallbv1beta1.MetalLBSpec{
+					SpeakerConfig: tt.speakerConfig,
 				},
 			}
 
