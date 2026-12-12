@@ -33,7 +33,10 @@ func cnoSupportsFRRK8s(cno *openshiftconfigv1.ClusterOperator, envConfig params.
 			if err != nil {
 				return false, errors.Wrapf(err, "failed to parse semver for network operator")
 			}
-			validVersion, _ := semver.NewVersion(envConfig.CNOMinFRRK8sVersion)
+			validVersion, err := semver.NewVersion(envConfig.CNOMinFRRK8sVersion)
+			if err != nil {
+				return false, errors.Wrapf(err, "failed to parse semver %q for the minimum network operator version supporting frr-k8s", envConfig.CNOMinFRRK8sVersion)
+			}
 			valid := !v.LessThan(validVersion)
 			return valid, nil
 		}
